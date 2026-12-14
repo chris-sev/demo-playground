@@ -1,11 +1,12 @@
 "use client";
 
 import { track } from "@vercel/analytics";
+import { record, type Action } from "@/lib/usage";
 import type { ReactNode } from "react";
 
 type TrackedLinkProps = {
   href: string;
-  event: string;
+  event: Action;
   children: ReactNode;
   className?: string;
   title?: string;
@@ -21,7 +22,8 @@ export function TrackedLink({ href, event, children, className, title, data }: T
       title={title}
       {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
       onClick={() => {
-        track(event, data ?? { href });
+        void record(event);
+        track(event, data ?? { path: location.pathname });
       }}
     >
       {children}

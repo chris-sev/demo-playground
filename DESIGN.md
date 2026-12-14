@@ -1,4 +1,8 @@
-# Design System: Auth0 Showcase
+# Roadshow
+
+The current Next.js UI uses Rethink Sans, an ivory background, dark type and colorful 3D props. Keep event formats and resource categories in illustrated grids. Use compact rows for runnable material and readable sections for details. Preserve keyboard access, static posters and reduced motion. See [Roadshow](docs/ROADSHOW.md) for implementation details.
+
+## Previous Auth0 Showcase design reference
 
 > Auth0's voice, a catalog's job.
 >

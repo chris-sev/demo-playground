@@ -1,115 +1,83 @@
-import Image from "next/image";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Markdown } from "@/components/markdown";
-import { PresentationPlaceholder } from "@/components/presentation-placeholder";
-import { TopicChip } from "@/components/topic-chip";
+import { getPresentation, getPresentations, getDemos } from "@/lib/content";
+import Link from "next/link";
+import { Detail, parts, List } from "@/components/roadshow/detail";
+import { Fragment } from "react";
+import { Rehearse } from "@/components/roadshow/interactions";
+import { Icon } from "@/components/roadshow/icon";
 import { TrackedLink } from "@/components/tracked-link";
-import { getCatalogItems, getPresentation, getPresentations } from "@/lib/content";
-import { githubUserUrl } from "@/lib/github";
-import { btnBrand, inlineLink } from "@/lib/ui";
-
-export function generateStaticParams() {
-  return getPresentations().map((presentation) => ({ slug: presentation.slug }));
+type Props = PageProps<"/presentations/[slug]">;
+export const generateStaticParams = () => getPresentations().map(({ slug }) => ({ slug }));
+export async function generateMetadata({ params }: Props) {
+  const item = getPresentation((await params).slug);
+  return { title: item?.title, description: item?.oneLiner };
 }
-
-type PresentationParams = { params: Promise<{ slug: string }> };
-
-export async function generateMetadata({ params }: PresentationParams) {
+export default async function Page({ params }: Props) {
   const { slug } = await params;
-  const presentation = getPresentation(slug);
-  if (!presentation) return {};
-  return { title: presentation.title, description: presentation.oneLiner };
-}
-
-export default async function PresentationPage({ params }: PresentationParams) {
-  const { slug } = await params;
-  const presentation = getPresentation(slug);
-  if (!presentation) notFound();
-
-  const catalogItems = getCatalogItems();
-  const related = presentation.seeAlso
-    .map((relatedSlug) => catalogItems.find((item) => item.slug === relatedSlug))
-    .filter((item): item is NonNullable<typeof item> => Boolean(item));
-
+  const item = getPresentation(slug);
+  if (!item) notFound();
+  const notes = parts(item.talkTrack, "Talk track");
+  const demos = getDemos();
+  const demo = item.seeAlso.map((ref) => demos.find((d) => d.slug === ref)).find(Boolean);
+  const deck =
+    !item.sample &&
+    item.slidesUrl.startsWith("https://docs.google.com/presentation/d/") &&
+    !item.slidesUrl.includes("REPLACE_ME");
   return (
-    <main id="main" className="mx-auto w-full max-w-3xl px-4 py-16 sm:px-6 sm:py-24">
-      <p className="eyebrow">Presentation</p>
-      <h1 className="h1 mt-4">{presentation.title}</h1>
-      <p className="mt-5 text-lg leading-8 text-ink-muted">{presentation.oneLiner}</p>
-
-      <p className="mt-6 text-[15px] text-ink-faint">
-        By{" "}
-        <a className={inlineLink} href={githubUserUrl(presentation.author.github)}>
-          {presentation.author.name}
-        </a>
-        {presentation.seenAt.length > 0 ? ` · Seen at ${presentation.seenAt.join(", ")}` : null}
-      </p>
-
-      <p className="mt-2 text-[15px] text-ink-faint">🔒 Slides: internal-only</p>
-
-      <div className="mt-5 flex flex-wrap gap-2">
-        {presentation.topics.map((topic) => (
-          <TopicChip key={topic} topic={topic} href={`/?topic=${topic}`} />
-        ))}
-      </div>
-
-      <div className="mt-12">
-        <TrackedLink
-          href={presentation.slidesUrl}
-          event="cta_slides"
-          data={{ slug: presentation.slug }}
-          className={btnBrand}
-        >
-          Open slides (internal-only)
-        </TrackedLink>
-        <p className="mt-5 text-[15px] text-ink-faint">
-          Opens in Google Slides. Requires signing in with your work Google account — if you land
-          on a request-access screen, ask {presentation.author.name} to confirm your access.
-        </p>
-      </div>
-
-      {presentation.thumbnail ? (
-        <div className="relative mt-12 aspect-[16/10] overflow-hidden rounded-[12px] border border-line bg-bg-sunken">
-          <Image
-            src={presentation.thumbnail}
-            alt={`${presentation.title} title slide`}
-            fill
-            sizes="(min-width: 768px) 768px, 100vw"
-            className="object-cover object-top"
-          />
-        </div>
-      ) : (
-        <PresentationPlaceholder className="mt-12 rounded-[12px] border border-line" />
-      )}
-
-      <section className="mt-20">
-        <h2 className="h2">Duration</h2>
-        <p className="mt-4 text-[15px] text-ink-muted">{presentation.timeToComplete}</p>
-      </section>
-
-      <section className="mt-20">
-        <h2 className="h2">Talk track</h2>
-        <div className="mt-4">
-          <Markdown>{presentation.talkTrack}</Markdown>
-        </div>
-      </section>
-
-      {related.length > 0 ? (
-        <section className="mt-20 border-t border-line pt-10">
-          <h2 className="h2">See also</h2>
-          <ul className="mt-5 space-y-2.5 text-[15px]">
-            {related.map((item) => (
-              <li key={item.slug}>
-                <Link href={item.href} className={inlineLink}>
-                  {item.title}
-                </Link>
-                <span className="text-ink-faint"> — {item.oneLiner}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-    </main>
+    <Detail
+      title={item.title}
+      description={item.oneLiner}
+      href={"/presentations/" + slug}
+      back={["/presentations", "Presentations"]}
+      object="presentations"
+      note={
+        item.sample
+          ? "Sample talk outline · No slide deck"
+          : item.draft
+            ? "Draft talk"
+            : "Staff deck · Work sign-in required"
+      }
+      facts={
+        item.sample
+          ? []
+          : [
+              ["clock", item.timeToComplete],
+              ["people", item.author.name],
+            ]
+      }
+      parts={
+        item.seenAt.length ? [...notes, { heading: "Seen at", body: <List values={item.seenAt} /> }] : notes
+      }
+      related={item.seeAlso}
+      supplement={
+        demo && (
+          <div className="demo-link">
+            <Link href={"/demos/" + demo.slug}>
+              Set up {demo.title} <Icon name="arrow" size={16} />
+            </Link>
+            {demo.timeToStandUp && <span>{demo.timeToStandUp}</span>}
+          </div>
+        )
+      }
+      actions={
+        <>
+          {deck && (
+            <TrackedLink href={item.slidesUrl} event="cta_slides" data={{ slug }}>
+              Open staff deck <Icon name="out" size={16} />
+            </TrackedLink>
+          )}
+          {notes.length > 0 && (
+            <Rehearse
+              slides={notes.map(({ heading, body }) => (
+                <Fragment key={heading}>
+                  <h2>{heading}</h2>
+                  {body}
+                </Fragment>
+              ))}
+            />
+          )}
+        </>
+      }
+    />
   );
 }

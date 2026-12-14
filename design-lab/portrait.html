@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>JessicAI portrait export</title>
+<!-- Serve the repository root locally after pnpm install. Save both files under public/roadshow. -->
+<script type="importmap">
+{
+  "imports": {
+    "three": "/node_modules/three/build/three.module.js",
+    "three/addons/": "/node_modules/three/examples/jsm/"
+  }
+}
+</script>
+<canvas width="480" height="368"></canvas>
+<p>Save both WebP files in public/roadshow after changing the model or lighting.</p>
+<script type="module">
+  import { studio } from "/components/roadshow/renderer.js";
+
+  const room = studio();
+  // The app insets the poster and touch frames by 4.5% on each side.
+  const model = await room.load("/public/roadshow/jessicai", 1);
+  const frame = document.querySelector("canvas");
+  const ctx = frame.getContext("2d");
+  const sheet = document.createElement("canvas");
+  sheet.width = frame.width * 4;
+  sheet.height = frame.height * 5;
+
+  function download(canvas, name) {
+    const a = document.createElement("a");
+    a.download = a.textContent = name;
+    a.href = canvas.toDataURL("image/webp", 0.93);
+    document.body.append(a, " ");
+  }
+  // First four rows are a smile and head tilt. The final row closes the eyelids.
+  for (let i = 0; i < 20; i++) {
+    ctx.clearRect(0, 0, frame.width, frame.height);
+    model.draw(ctx, i < 16 ? i / 15 : 0, 0, 0, i < 16 ? 0 : (i - 15) / 4);
+    if (!i) download(frame, "jessicai.webp");
+    sheet.getContext("2d").drawImage(frame, (i % 4) * frame.width, Math.floor(i / 4) * frame.height);
+  }
+  download(sheet, "jessicai-motion.webp");
+  model.dispose();
+  room.dispose();
+</script>
+</html>

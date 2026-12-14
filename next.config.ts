@@ -1,6 +1,11 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  async redirects() {
+    return [
+      { source: "/", has: [{ type: "query", key: "topic" }], destination: "/resources", permanent: false },
+    ];
+  },
   images: {
     remotePatterns: [
       {

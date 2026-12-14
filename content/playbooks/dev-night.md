@@ -1,6 +1,6 @@
 ---
 title: Dev Night
-oneLiner: A monthly evening open house for local developers, with pizza, three short demos and office hours on agent auth, that an Auth0 Hero or regional team can run on their own.
+oneLiner: Host a monthly meetup for local developers with pizza, three five-minute demos and office hours on agent auth.
 size: S
 headcount: 20-80 people
 length: 2 hours, one evening
@@ -15,6 +15,9 @@ seeAlso:
   - workshop
   - hackathon
   - anna-dog-grooming-workshop
+  - google-token-vault
+  - ciba-email
+  - anna-dog-grooming-mcp
   - party-animals
 draft: false
 ---

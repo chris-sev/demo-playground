@@ -1,56 +1,44 @@
-import type { Metadata } from "next";
+import Link from "next/link";
 import { issueTemplateUrl } from "@/lib/site";
-
-export const metadata: Metadata = {
-  title: "Submit",
-  description: "Propose a demo or skill for the Auth0 DevRel Toolbox via a GitHub issue.",
-};
-
+import { ObjectView } from "@/components/roadshow/motion";
+import { Icon } from "@/components/roadshow/icon";
+export const metadata = { title: "Submit a resource" };
 const options = [
-  {
-    template: "submit-demo.yml",
-    kind: "Demo",
-    title: "Runnable experience",
-    body: "Repo, walkthrough, screenshots, Auth0 requirements, and docs/architecture.png.",
-  },
-  {
-    template: "submit-skill.yml",
-    kind: "Skill",
-    title: "Agent skill",
-    body: "Install targets and the stories it covers. One package can host several.",
-  },
-  {
-    template: "submit-presentation.yml",
-    kind: "Presentation",
-    title: "Talk track",
-    body: "Google Slides link (shared to the org), talk track, and how long it takes.",
-  },
+  ["submit-demo.yml", "Demo", "Include a working repository, screenshots and setup instructions."],
+  ["submit-skill.yml", "Agent skill", "Share installation steps and an example of when to use the skill."],
+  [
+    "submit-presentation.yml",
+    "Presentation",
+    "Include the staff deck link, speaker notes and estimated length.",
+  ],
 ] as const;
-
-export default function SubmitPage() {
+export default function Submit() {
   return (
-    <main id="main" className="mx-auto w-full max-w-2xl px-4 py-16 sm:px-6 sm:py-24">
-      <p className="eyebrow">Contribute</p>
-      <h1 className="h1 mt-4">Submit an entry</h1>
-      <p className="mt-5 text-lg leading-8 text-ink-muted">
-        Open a GitHub issue with the matching template. A maintainer turns a complete issue
-        into a content file.
-      </p>
-      <div className="mt-12 grid gap-4 sm:grid-cols-2">
-        {options.map((option) => (
-          <a
-            key={option.template}
-            href={issueTemplateUrl(option.template)}
-            className="rounded-[12px] border border-line bg-bg-card p-5 transition-colors duration-200 hover:border-line-strong hover:bg-bg-elevated"
-          >
-            <p className="text-[13px] text-accent-ink">{option.kind}</p>
-            <p className="mt-2 text-xl font-medium tracking-[-0.015em] text-ink">
-              {option.title}
-            </p>
-            <p className="mt-2 text-[15px] leading-6 text-ink-muted">{option.body}</p>
+    <>
+      <section className="format-head directory">
+        <div>
+          <Link href="/resources" className="back">
+            <Icon name="back" /> Resources
+          </Link>
+          <h1>Submit a resource</h1>
+          <p>
+            Choose a GitHub issue template. A maintainer reviews your submission before it appears in the
+            toolbox.
+          </p>
+        </div>
+        <ObjectView name="playbooks" />
+      </section>
+      <div className="rows">
+        {options.map(([file, title, text]) => (
+          <a key={file} className="submission" href={issueTemplateUrl(file)} target="_blank" rel="noreferrer">
+            <div>
+              <h3>{title}</h3>
+              <p>{text}</p>
+            </div>
+            <Icon name="out" />
           </a>
         ))}
       </div>
-    </main>
+    </>
   );
 }

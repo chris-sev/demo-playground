@@ -71,6 +71,7 @@ export type Skill = {
 };
 
 export type Presentation = {
+  sample: boolean;
   kind: "presentation";
   slug: string;
   title: string;
@@ -107,6 +108,8 @@ export type Playbook = {
 };
 
 export type CatalogItem = {
+  keywords?: string[];
+  sample?: boolean;
   kind: "demo" | "skill" | "presentation" | "playbook";
   slug: string;
   title: string;

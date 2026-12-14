@@ -1,23 +1,39 @@
-import { CatalogPage } from "@/components/catalog-page";
-import { Toolbox } from "@/components/toolbox";
-import { getCatalogItems } from "@/lib/content";
-import { btnPrimary } from "@/lib/ui";
-
+import Link from "next/link";
+import { Icon } from "@/components/roadshow/icon";
+import { Case } from "@/components/roadshow/motion";
+import { Ask } from "@/components/roadshow/ask";
+import { EventGrid, Rows } from "@/components/roadshow/catalog";
+import { entries, events } from "@/lib/roadshow";
 export default function Home() {
   return (
-    <main id="main" className="mx-auto w-full max-w-6xl px-4 pb-16 sm:px-6 sm:pb-24">
-      <section className="flex flex-col items-center overflow-x-clip pt-4 text-center">
-        <Toolbox />
-        <p className="mt-2 max-w-xl text-lg leading-8 text-ink-muted">
-          Demos, skills, presentations, and event playbooks you can take to your next event.
-        </p>
-        <a href="#kit" className={`${btnPrimary} mt-6`}>
-          Open the kit
-        </a>
+    <>
+      <section className="hero">
+        <div className="intro">
+          <h1>
+            DevRel <br />
+            in a box
+          </h1>
+          <p>Plan a meetup, rehearse a talk, or find an Auth0 demo your audience can try.</p>
+          <div className="actions">
+            <a className="primary" href="#formats">
+              Plan an event <Icon name="down" size={18} />
+            </a>
+            <Link className="simple" href="/resources">
+              Browse resources <Icon name="arrow" size={18} />
+            </Link>
+          </div>
+        </div>
+        <Case />
       </section>
-      <div id="kit" className="mt-24 scroll-mt-24">
-        <CatalogPage items={getCatalogItems()} />
+      <Ask />
+      <EventGrid home items={events()} />
+      <div className="section-title">
+        <h2>For your first event</h2>
+        <Link href="/resources">
+          All resources <Icon name="arrow" size={17} />
+        </Link>
       </div>
-    </main>
+      <Rows items={entries().filter((i) => ["dev-night", "party-animals"].includes(i.slug))} />
+    </>
   );
 }

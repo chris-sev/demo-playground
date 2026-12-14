@@ -1,0 +1,26 @@
+[
+  {
+    "slug": "denver",
+    "city": "Denver",
+    "host": "Community host",
+    "speaker": "Workshop facilitator",
+    "partner": "Meetup venue",
+    "sample": true
+  },
+  {
+    "slug": "london",
+    "city": "London",
+    "host": "Developer advocate",
+    "speaker": "Identity specialist",
+    "partner": "Developer community",
+    "sample": true
+  },
+  {
+    "slug": "tokyo",
+    "city": "Tokyo",
+    "host": "Developer advocate",
+    "speaker": "Technical panelist",
+    "partner": "Venue partner",
+    "sample": true
+  }
+]

@@ -2,7 +2,16 @@ import fs from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
 import { isTopic, type Topic } from "./topics";
-import type { CatalogItem, Demo, DemoResource, Playbook, PlaybookSize, Presentation, Screenshot, Skill } from "./types";
+import type {
+  CatalogItem,
+  Demo,
+  DemoResource,
+  Playbook,
+  PlaybookSize,
+  Presentation,
+  Screenshot,
+  Skill,
+} from "./types";
 
 const CONTENT_ROOT = path.join(process.cwd(), "content");
 const SHOTS_ROOT = path.join(process.cwd(), "public", "shots");
@@ -61,9 +70,12 @@ function asTopics(value: unknown): Topic[] {
 
 function asResources(value: unknown): DemoResource[] {
   if (!Array.isArray(value)) return [];
-  return value.filter((item): item is DemoResource =>
-    typeof item?.title === "string" && item.title.trim().length > 0 &&
-    typeof item.url === "string" && /^https?:\/\//i.test(item.url),
+  return value.filter(
+    (item): item is DemoResource =>
+      typeof item?.title === "string" &&
+      item.title.trim().length > 0 &&
+      typeof item.url === "string" &&
+      /^https?:\/\//i.test(item.url),
   );
 }
 
@@ -165,16 +177,22 @@ function assertValidSlidesUrl(slug: string, slidesUrl: string, draft: boolean) {
   }
 }
 
-function parsePresentation(
-  slug: string,
-  data: Record<string, unknown>,
-  body: string,
-): Presentation {
+function parsePresentation(slug: string, data: Record<string, unknown>, body: string): Presentation {
   const author = (data.author as { name?: string; github?: string }) ?? {};
   const slidesUrl = String(data.slidesUrl ?? "");
-  assertValidSlidesUrl(slug, slidesUrl, Boolean(data.draft));
+  const sample = data.sample === true;
+  if (sample && slidesUrl) throw new Error("Remove sample: true before adding a slide link to " + slug);
+  assertValidSlidesUrl(slug, slidesUrl, Boolean(data.draft) || sample);
+  if (
+    !sample &&
+    !data.draft &&
+    !/^https:\/\/docs\.google\.com\/presentation\/d\/[\w-]+(?:\/edit)?(?:[?#].*)?$/.test(slidesUrl)
+  ) {
+    throw new Error("Expected a Google Slides edit link for " + slug);
+  }
   return {
     kind: "presentation",
+    sample,
     slug,
     title: String(data.title ?? slug),
     oneLiner: String(data.oneLiner ?? ""),
@@ -224,8 +242,7 @@ export function getPlaybooks(): Playbook[] {
     .map((file) => parsePlaybook(file.slug, file.data as Record<string, unknown>, file.body))
     .toSorted(
       (a, b) =>
-        PLAYBOOK_SIZES.indexOf(a.size) - PLAYBOOK_SIZES.indexOf(b.size) ||
-        a.title.localeCompare(b.title),
+        PLAYBOOK_SIZES.indexOf(a.size) - PLAYBOOK_SIZES.indexOf(b.size) || a.title.localeCompare(b.title),
     );
 }
 
@@ -235,6 +252,7 @@ export function getPlaybook(slug: string) {
 
 export function getDemos(): Demo[] {
   return readMdFiles("demos")
+    .filter((file) => isVisible(file.data))
     .map((file) => parseDemo(file.slug, file.data as Record<string, unknown>, file.body))
     .toSorted((a, b) => a.title.localeCompare(b.title));
 }
@@ -245,6 +263,7 @@ export function getDemo(slug: string) {
 
 export function getSkills(): Skill[] {
   return readMdFiles("skills")
+    .filter((file) => isVisible(file.data))
     .map((file) => parseSkill(file.slug, file.data as Record<string, unknown>, file.body))
     .toSorted((a, b) => a.title.localeCompare(b.title));
 }
@@ -254,10 +273,14 @@ export function getSkill(slug: string) {
 }
 
 export function getPresentations(): Presentation[] {
-  return readMdFiles("presentations")
+  const entries = readMdFiles("presentations")
+    .filter((file) => file.slug !== "example-placeholder" || !file.data.draft)
     .filter((file) => isVisible(file.data as Record<string, unknown>))
     .map((file) => parsePresentation(file.slug, file.data as Record<string, unknown>, file.body))
     .toSorted((a, b) => a.title.localeCompare(b.title));
+  return entries.some((item) => !item.sample && !item.draft)
+    ? entries.filter((item) => !item.sample)
+    : entries;
 }
 
 export function getPresentation(slug: string) {
@@ -265,50 +288,51 @@ export function getPresentation(slug: string) {
 }
 
 export function getCatalogItems(): CatalogItem[] {
-  const demos = getDemos().map(
-    (demo): CatalogItem => ({
-      kind: "demo",
-      slug: demo.slug,
-      title: demo.title,
-      oneLiner: demo.oneLiner,
-      topics: demo.topics,
-      href: `/demos/${demo.slug}`,
-      timeToStandUp: demo.timeToStandUp,
-      thumbnail: demo.screenshots[0]?.src,
-    }),
-  );
-  const skills = getSkills().map(
-    (skill): CatalogItem => ({
-      kind: "skill",
-      slug: skill.slug,
-      title: skill.title,
-      oneLiner: skill.oneLiner,
-      topics: skill.topics,
-      href: `/skills/${skill.slug}`,
-    }),
-  );
-  const presentations = getPresentations().map(
-    (presentation): CatalogItem => ({
-      kind: "presentation",
-      slug: presentation.slug,
-      title: presentation.title,
-      oneLiner: presentation.oneLiner,
-      topics: presentation.topics,
-      href: `/presentations/${presentation.slug}`,
-      timeToStandUp: presentation.timeToComplete,
-      thumbnail: presentation.thumbnail,
-    }),
-  );
-  const playbooks = getPlaybooks().map(
-    (playbook): CatalogItem => ({
-      kind: "playbook",
-      slug: playbook.slug,
-      title: playbook.title,
-      oneLiner: playbook.oneLiner,
-      topics: playbook.topics,
-      href: `/playbooks/${playbook.slug}`,
-      timeToStandUp: playbook.headcount || undefined,
-    }),
-  );
+  const demos = getDemos().map((demo): CatalogItem => ({
+    kind: "demo",
+    slug: demo.slug,
+    title: demo.title,
+    oneLiner: demo.oneLiner,
+    topics: demo.topics,
+    href: `/demos/${demo.slug}`,
+    timeToStandUp: demo.timeToStandUp,
+    thumbnail: demo.screenshots[0]?.src,
+    keywords: [demo.author.name, ...demo.stack],
+  }));
+  const skills = getSkills().map((skill): CatalogItem => ({
+    kind: "skill",
+    slug: skill.slug,
+    title: skill.title,
+    oneLiner: skill.oneLiner,
+    topics: skill.topics,
+    href: `/skills/${skill.slug}`,
+    keywords: [skill.author.name, "Cursor", "Claude Code", "Codex", "ChatGPT"],
+  }));
+  const presentations = getPresentations().map((presentation): CatalogItem => ({
+    kind: "presentation",
+    slug: presentation.slug,
+    title: presentation.title,
+    oneLiner: presentation.oneLiner,
+    topics: presentation.topics,
+    href: `/presentations/${presentation.slug}`,
+    keywords: [presentation.author.name, ...presentation.seeAlso, ...presentation.seenAt],
+    sample: presentation.sample,
+    timeToStandUp: presentation.sample ? "Sample outline" : presentation.timeToComplete,
+    thumbnail: presentation.thumbnail,
+  }));
+  const playbooks = getPlaybooks().map((playbook): CatalogItem => ({
+    kind: "playbook",
+    slug: playbook.slug,
+    title: playbook.title,
+    oneLiner: playbook.oneLiner,
+    topics: playbook.topics,
+    href: `/playbooks/${playbook.slug}`,
+    keywords: [
+      playbook.audience,
+      playbook.length,
+      ...(playbook.slug === "dev-night" ? ["host a meetup", "meet up", "community"] : []),
+    ],
+    timeToStandUp: playbook.headcount || undefined,
+  }));
   return [...demos, ...skills, ...presentations, ...playbooks];
 }

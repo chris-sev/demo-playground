@@ -1,0 +1,65 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import matter from "gray-matter";
+import { extractDate, namedCity, validDate, shift, schedule, timeline } from "../lib/plan.ts";
+
+test("short prompts recognize complete city names, including multi-word names", () => {
+  const cities = ["Denver", "London", "York", "New York"];
+  assert.equal(namedCity("meetup denver 50 people", cities), "Denver");
+  assert.equal(namedCity("Workshop in New York, 30 attendees", cities), "New York");
+  assert.equal(namedCity("Londonderry meetup", cities), undefined);
+});
+
+test("chat accepts calendar dates and conversational timing without requiring a date", () => {
+  const today = "2026-12-14";
+  for (const message of ["in six weeks", "six weeks from now", "Jan 25th", "01/25/2027", "2027-01-25"]) {
+    assert.equal(extractDate(message, today), "2027-01-25");
+  }
+  assert.equal(extractDate("next Friday", today), "2026-12-18");
+  assert.equal(extractDate("next Monday", today), "2026-12-21");
+  assert.equal(extractDate("No date yet", today), "");
+  assert.equal(extractDate("Is 3 weeks enough notice?", today), "");
+  assert.equal(extractDate("02/30/2027", today), "");
+});
+
+test("workback dates stay on local calendar days across months, years and clock changes", () => {
+  assert.equal(shift("2027-01-05", -7), "2026-12-29");
+  assert.equal(shift("2027-03-14", 1), "2027-03-15");
+  assert.equal(shift("2028-03-01", -1), "2028-02-29");
+  assert.equal(validDate("2027-02-29"), false);
+  assert.equal(validDate("2028-02-29"), true);
+  assert.equal(validDate(""), false);
+});
+
+for (const name of readdirSync("content/playbooks").filter((file) => file.endsWith(".md"))) {
+  const { data, content } = matter(readFileSync("content/playbooks/" + name, "utf8"));
+  if (data.draft) continue;
+  test(name + " produces assigned, ordered tasks through follow-up", () => {
+    const tasks = timeline(content);
+    assert.ok(tasks.length > 0);
+    const plan = schedule({ tasks });
+    assert.ok(plan.every((t) => t.owner && t.task && Number.isInteger(t.offset)));
+    assert.ok(plan.every((t, i) => !i || plan[i - 1].offset <= t.offset));
+    assert.ok(plan.some((t) => t.offset === 0));
+    assert.ok(plan.at(-1).offset > 0);
+    if (name === "dev-night.md") {
+      assert.equal(tasks.find((t) => t.task.startsWith("Order food"))?.offset, -2);
+      assert.equal(tasks.find((t) => t.task.startsWith("Event report"))?.offset, 14);
+      assert.ok(tasks.some((t) => t.offset === -56 && t.task.includes("new city only")));
+    }
+  });
+}
+
+test("the shipped JessicAI model keeps the named facial expressions after compression", () => {
+  const glb = readFileSync("public/roadshow/jessicai.glb");
+  const json = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString());
+  const expressions = new Set();
+  for (const mesh of json.meshes) {
+    for (const [index, name] of (mesh.extras?.targetNames ?? []).entries()) {
+      assert.ok(mesh.primitives.every((p) => Number.isInteger(p.targets[index].POSITION)));
+      expressions.add(name);
+    }
+  }
+  assert.ok(expressions.has("Smile") && expressions.has("Blink"));
+});
