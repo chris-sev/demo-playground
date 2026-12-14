@@ -3,7 +3,7 @@ import { issueTemplateUrl } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Submit",
-  description: "Propose a demo or skill for Auth0 Showcase via a GitHub issue.",
+  description: "Propose a demo or skill for the Auth0 DevRel Toolbox via a GitHub issue.",
 };
 
 const options = [

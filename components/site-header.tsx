@@ -52,7 +52,7 @@ export function SiteHeader() {
                 Auth0 DevRel
               </span>
               <span className="mt-1 text-[15px] font-medium tracking-tight whitespace-nowrap text-ink">
-                Demo Library
+                Toolbox
               </span>
             </span>
           </Link>

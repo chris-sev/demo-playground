@@ -1,4 +1,4 @@
-# Auth0 Showcase
+# Auth0 DevRel Toolbox
 
 Public catalog of runnable **Auth0 demos** and **agent skills**. Home is the catalog. Maintained by Auth0 Developer Advocacy. This is not an official Auth0.com property and it does not replace [Code Samples](https://developer.auth0.com/resources/code-samples).
 

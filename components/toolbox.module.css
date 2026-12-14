@@ -1,0 +1,72 @@
+/*
+ * DevRel Toolbox hero. A still generated in Figma (gpt-image-2.5-sunburst) animated with
+ * Veo 3.1 in Figma Weave, 2026-12-10. Hover scrubs the clip forward (lid opens, light pours
+ * out) and leaving scrubs it back; the kit's contents rise once the lid is open.
+ */
+
+.stage {
+  --spring: cubic-bezier(0.34, 1.5, 0.55, 1);
+  position: relative;
+  container-type: inline-size;
+  width: min(100%, 960px);
+  aspect-ratio: 16 / 9;
+  cursor: pointer;
+  user-select: none;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Feather the render's edges into the page so it has no visible frame. */
+.art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  mask-image: radial-gradient(ellipse 56% 56% at 50% 50%, #000 78%, transparent 100%);
+}
+
+.chip {
+  position: absolute;
+  translate: -50% -50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.45em 0.85em;
+  border: 2px solid #120021;
+  border-radius: 8px;
+  background: #fffdf6;
+  box-shadow: 0 10px 24px -8px rgb(0 0 0 / 0.75), 0 0 0 4px rgb(255 214 140 / 0.18);
+  font-family: var(--font-figtree), system-ui, sans-serif;
+  font-size: clamp(10px, 1.7cqw, 16px);
+  font-weight: 800;
+  color: #120021;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(12cqw) rotate(0deg) scale(0.3);
+  transition:
+    opacity 200ms ease,
+    transform 500ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.chip i {
+  width: 0.65em;
+  height: 0.65em;
+  border: 2px solid #120021;
+  border-radius: 50%;
+  background: var(--dot);
+}
+.stage[data-open="true"] .chip {
+  opacity: 1;
+  transform: translateY(0) rotate(var(--r)) scale(1);
+  transition:
+    opacity 220ms ease calc(var(--i) * 70ms + 260ms),
+    transform 750ms var(--spring) calc(var(--i) * 70ms + 260ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chip {
+    transform: none;
+    transition: opacity 240ms ease;
+  }
+}

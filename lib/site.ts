@@ -1,5 +1,5 @@
 export const SITE = {
-  name: "Auth0 DevRel Demo Library",
+  name: "Auth0 DevRel Toolbox",
   tagline: "Demos, skills, and presentations — not hello-world snippets.",
   description:
     "Runnable Auth0 demos, agent skills, and presentations you can clone, deploy, and take to a booth. Maintained by Auth0 Developer Advocacy.",

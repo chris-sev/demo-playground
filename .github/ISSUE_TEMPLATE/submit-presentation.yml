@@ -1,5 +1,5 @@
 name: Submit a presentation
-description: Propose a talk track for Auth0 Showcase.
+description: Propose a talk track for the Auth0 DevRel Toolbox.
 title: "Presentation: "
 labels: ["presentation", "submission"]
 body:
