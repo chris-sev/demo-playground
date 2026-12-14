@@ -86,8 +86,28 @@ export type Presentation = {
   talkTrack: string;
 };
 
+export type PlaybookSize = "S" | "M" | "L" | "XL" | "Other";
+
+export type Playbook = {
+  kind: "playbook";
+  slug: string;
+  title: string;
+  oneLiner: string;
+  topics: Topic[];
+  draft?: boolean;
+  size: PlaybookSize;
+  headcount: string;
+  length: string;
+  cadence: string;
+  leadTime: string;
+  goal: string;
+  audience: string;
+  seeAlso: string[];
+  body: string;
+};
+
 export type CatalogItem = {
-  kind: "demo" | "skill" | "presentation";
+  kind: "demo" | "skill" | "presentation" | "playbook";
   slug: string;
   title: string;
   oneLiner: string;

@@ -9,7 +9,7 @@ export default function Home() {
       <section className="flex flex-col items-center overflow-x-clip pt-4 text-center">
         <Toolbox />
         <p className="mt-2 max-w-xl text-lg leading-8 text-ink-muted">
-          Demos, skills, and presentations you can clone, deploy, and take to your next event.
+          Demos, skills, presentations, and event playbooks you can take to your next event.
         </p>
         <a href="#kit" className={`${btnPrimary} mt-6`}>
           Open the kit

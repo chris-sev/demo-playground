@@ -9,6 +9,7 @@ const nav = [
   { href: "/demos", label: "Demos" },
   { href: "/skills", label: "Skills" },
   { href: "/presentations", label: "Presentations" },
+  { href: "/playbooks", label: "Playbooks" },
 ];
 
 function Mark() {

@@ -22,10 +22,10 @@ Every entry was built and run at real events by Auth0's own advocates, and each 
 
 ## Operating Context
 
-- Entries are markdown files in `content/` (demos, presentations, skills; workshops and playbooks planned), one file per entry. Screenshots live in `public/shots/<slug>/`.
+- Entries are markdown files in `content/` (demos, presentations, skills, event playbooks; workshops planned), one file per entry. Screenshots live in `public/shots/<slug>/`.
 - New entries arrive through GitHub issue templates and pull requests. Maintainers turn a complete issue into a content file.
 - Visitors use it before an event to choose and prepare, and sometimes at the event on a laptop or phone.
-- Planned entries, not yet built: Sam Bellen's Agent Gateway demo (due 2026-12-14), Michael Liendo's post-re:Invent lab workshop, Daizen Ikehara's FGA demo, and Jessica Quick's event playbooks.
+- Planned entries, not yet built: Sam Bellen's Agent Gateway demo (due 2026-12-14), Michael Liendo's post-re:Invent lab workshop, Daizen Ikehara's FGA demo. The founder build cohort playbook is a draft until its first run.
 
 ## Capabilities and Constraints
 

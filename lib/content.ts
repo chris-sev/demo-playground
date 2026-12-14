@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
 import { isTopic, type Topic } from "./topics";
-import type { CatalogItem, Demo, DemoResource, Presentation, Screenshot, Skill } from "./types";
+import type { CatalogItem, Demo, DemoResource, Playbook, PlaybookSize, Presentation, Screenshot, Skill } from "./types";
 
 const CONTENT_ROOT = path.join(process.cwd(), "content");
 const SHOTS_ROOT = path.join(process.cwd(), "public", "shots");
@@ -190,6 +190,49 @@ function parsePresentation(
   };
 }
 
+const PLAYBOOK_SIZES: readonly PlaybookSize[] = ["S", "M", "L", "XL", "Other"];
+
+function asText(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function parsePlaybook(slug: string, data: Record<string, unknown>, body: string): Playbook {
+  const size = asText(data.size) as PlaybookSize;
+  return {
+    kind: "playbook",
+    slug,
+    title: String(data.title ?? slug),
+    oneLiner: asText(data.oneLiner),
+    topics: asTopics(data.topics),
+    draft: Boolean(data.draft),
+    size: PLAYBOOK_SIZES.includes(size) ? size : "Other",
+    headcount: asText(data.headcount),
+    length: asText(data.length),
+    cadence: asText(data.cadence),
+    leadTime: asText(data.leadTime),
+    goal: asText(data.goal),
+    audience: asText(data.audience),
+    seeAlso: asStringArray(data.seeAlso),
+    body,
+  };
+}
+
+// Smallest event first, so the list reads as a ladder: S, M, L, XL, then the rest.
+export function getPlaybooks(): Playbook[] {
+  return readMdFiles("playbooks")
+    .filter((file) => isVisible(file.data as Record<string, unknown>))
+    .map((file) => parsePlaybook(file.slug, file.data as Record<string, unknown>, file.body))
+    .toSorted(
+      (a, b) =>
+        PLAYBOOK_SIZES.indexOf(a.size) - PLAYBOOK_SIZES.indexOf(b.size) ||
+        a.title.localeCompare(b.title),
+    );
+}
+
+export function getPlaybook(slug: string) {
+  return getPlaybooks().find((playbook) => playbook.slug === slug);
+}
+
 export function getDemos(): Demo[] {
   return readMdFiles("demos")
     .map((file) => parseDemo(file.slug, file.data as Record<string, unknown>, file.body))
@@ -256,5 +299,16 @@ export function getCatalogItems(): CatalogItem[] {
       thumbnail: presentation.thumbnail,
     }),
   );
-  return [...demos, ...skills, ...presentations];
+  const playbooks = getPlaybooks().map(
+    (playbook): CatalogItem => ({
+      kind: "playbook",
+      slug: playbook.slug,
+      title: playbook.title,
+      oneLiner: playbook.oneLiner,
+      topics: playbook.topics,
+      href: `/playbooks/${playbook.slug}`,
+      timeToStandUp: playbook.headcount || undefined,
+    }),
+  );
+  return [...demos, ...skills, ...presentations, ...playbooks];
 }

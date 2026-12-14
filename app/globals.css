@@ -210,6 +210,31 @@ body {
   font-size: 0.8125rem;
 }
 
+/* Wide tables (playbook timelines, budgets) scroll sideways on phones instead of clipping. */
+@media (max-width: 640px) {
+  .prose-showcase table {
+    display: block;
+    overflow-x: auto;
+  }
+
+  .prose-showcase th,
+  .prose-showcase td {
+    min-width: 8rem;
+  }
+}
+
+/* GFM checklists: the checkbox is the marker, so drop the bullet. */
+.prose-showcase .contains-task-list {
+  list-style: none;
+  margin-left: 0;
+}
+
+.prose-showcase .task-list-item input[type="checkbox"] {
+  accent-color: var(--accent);
+  margin-right: 0.5rem;
+  vertical-align: -0.1em;
+}
+
 /* ---- Entrance ---- */
 
 @keyframes rise {

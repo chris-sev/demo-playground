@@ -12,6 +12,7 @@ const KIND_LABELS: Record<CatalogItem["kind"], string> = {
   demo: "Demo",
   skill: "Skill",
   presentation: "Presentation",
+  playbook: "Event playbook",
 };
 
 const chipBase =
@@ -130,7 +131,7 @@ function CatalogCard({ item }: { item: CatalogItem }) {
         </p>
         <p className="mt-5 flex items-center gap-2 text-[13px] text-ink-faint">
           <span>
-            {item.timeToStandUp ?? (isDemo ? "Runnable app" : isPresentation ? "Talk + slides" : "Agent skill")}
+            {item.timeToStandUp ?? (isDemo ? "Runnable app" : isPresentation ? "Talk + slides" : item.kind === "playbook" ? "Event guide" : "Agent skill")}
           </span>
         </p>
       </div>
