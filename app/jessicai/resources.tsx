@@ -35,15 +35,12 @@ export function Reply({ answer, paths, links }: { answer: string; paths: string[
     let length = 0;
     for (const path of remaining) {
       const title = links[path].title;
-      const names = path.startsWith("/playbooks/") ? [title, title.replace(/ playbook$/, "")] : [title];
-      for (const name of names) {
-        const i = rest.toLowerCase().indexOf(name.toLowerCase());
-        if (i < 0 || i > first || (i === first && name.length <= length)) continue;
-        if (/[\p{L}\p{N}]/u.test((rest[i - 1] ?? "") + (rest[i + name.length] ?? ""))) continue;
-        first = i;
-        match = path;
-        length = name.length;
-      }
+      const i = rest.toLowerCase().indexOf(title.toLowerCase());
+      if (i < 0 || i > first || (i === first && title.length <= length)) continue;
+      if (/[\p{L}\p{N}]/u.test((rest[i - 1] ?? "") + (rest[i + title.length] ?? ""))) continue;
+      first = i;
+      match = path;
+      length = title.length;
     }
     if (!match) break;
     parts.push(rest.slice(0, first), <ResourceLink key={match} path={match} resource={links[match]} />);
