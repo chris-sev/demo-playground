@@ -37,7 +37,8 @@ const resultSchema = z.object({
         owner: z.string().max(60),
       }),
     )
-    .max(4),
+    .max(4)
+    .describe("New event-specific tasks only when planning. For advice and resource questions return []."),
 });
 type Output = z.infer<typeof resultSchema>;
 const validBrief = (value: z.infer<typeof brief>) =>

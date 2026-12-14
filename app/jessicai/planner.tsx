@@ -11,6 +11,7 @@ import {
   planningAnswer,
   human,
   schedule,
+  updateExtras,
   shift,
   sources,
   validDate,
@@ -89,10 +90,7 @@ export function Planner({
         turns: [...previous.turns, { question, answer, mode, paths, planning, notice }],
         brief: response.brief,
         session: response.session,
-        extra:
-          !changed && !response.extra.length
-            ? previous.extra
-            : response.extra.map((t) => ({ ...t, source: "JessicAI" })),
+        extra: updateExtras(previous.extra, response.extra, changed),
         done: changed ? [] : previous.done,
       });
       if (

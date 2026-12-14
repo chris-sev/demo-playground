@@ -149,6 +149,19 @@ export function timeline(markdown: string): Task[] {
   return tasks;
 }
 
+// The model returns additions for this turn. A resource follow-up must never
+// replace earlier assignments or break completion checks keyed by task text.
+export function updateExtras(previous: Task[], additions: Task[], changedFormat: boolean) {
+  const tasks = new Map((changedFormat ? [] : previous).map((item) => [item.task, item]));
+  for (const item of additions) {
+    const task = item.task.trim();
+    if (task && (tasks.has(task) || tasks.size < 4)) {
+      tasks.set(task, { ...item, task, source: "JessicAI" });
+    }
+  }
+  return [...tasks.values()];
+}
+
 export function schedule(format: PlanFormat, extra: Task[] = []) {
   const tasks = [
     ...format.tasks,

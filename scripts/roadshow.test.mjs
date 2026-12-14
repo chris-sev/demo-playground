@@ -3,7 +3,21 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import matter from "gray-matter";
 import { programs } from "../lib/formats.ts";
-import { extractDate, namedCity, validDate, shift, schedule, timeline } from "../lib/plan.ts";
+import { extractDate, namedCity, validDate, shift, schedule, timeline, updateExtras } from "../lib/plan.ts";
+
+test("follow-up advice keeps existing tasks and changing formats resets them", () => {
+  const task = { task: "Book an interpreter", owner: "Host", offset: -21 };
+  const first = updateExtras([], [task], false);
+  const extra = { task: "Check microphones", owner: "Speaker", offset: -1 };
+  const next = updateExtras(first, [extra, { ...task, offset: -28 }], false);
+  assert.deepEqual(
+    next.map((t) => t.task),
+    [task.task, extra.task],
+  );
+  assert.equal(next[0].offset, -28);
+  assert.deepEqual(updateExtras(next, [], false), next);
+  assert.deepEqual(updateExtras(next, [], true), []);
+});
 
 test("Eve can read every published resource and agenda without private links", () => {
   const catalog = JSON.parse(readFileSync("agent/lib/catalog.json", "utf8"));
