@@ -19,7 +19,7 @@ Add an entry by adding a file. Submit from the site goes to GitHub issue templat
 
 Demo frontmatter uses `title`, `oneLiner` (the description), `author`, `topics`, and `repo`. Write the overview and getting-started instructions under the Markdown headings `## experience` and `## setup`. Add screenshots as numbered WebP files in `public/shots/<slug>/`.
 
-Playbook frontmatter uses `title`, `oneLiner`, `size` (`S`, `M`, `L`, `XL`, or `Other`), `headcount`, `length`, `cadence`, `leadTime`, `goal`, `audience`, `topics`, `seeAlso`, and optional `draft`. The body is plain Markdown that starts at the first `##` heading. The site is public, so playbooks carry no costs, pipeline numbers, internal links, or internal approvals; DevRel keeps those in its own copies.
+Playbook decisions, naming rules, and the public-safety checklist are in [docs/PLAYBOOKS.md](docs/PLAYBOOKS.md). Playbook frontmatter uses `title`, `oneLiner`, `size` (`S`, `M`, `L`, `XL`, or `Other`), `headcount`, `length`, `cadence`, `leadTime`, `goal`, `audience`, `topics`, `seeAlso`, and optional `draft`. The body is plain Markdown that starts at the first `##` heading. The site is public, so playbooks carry no costs, pipeline numbers, internal links, or internal approvals; DevRel keeps those in its own copies.
 
 Set `video` to a YouTube, Vimeo, or direct MP4 HTTPS URL for a horizontal, roughly two-minute walkthrough of the working app and how to get started. Omit it to show the coming-soon slot. Put additional videos and blog posts in `resources`, a list of `{ title, url }` objects.
 
