@@ -1,8 +1,7 @@
 import { defineAgent } from "eve";
-import { openai } from "eve/models/openai";
 
 export default defineAgent({
-  model: openai(process.env.JESSICAI_MODEL || "gpt-5-mini"),
+  model: process.env.JESSICAI_MODEL || "openai/gpt-5-mini",
   reasoning: "low",
   defaultTools: false,
   limits: {

@@ -9,12 +9,13 @@
     "agent:build": "node scripts/toolbox-index.mjs && eve build",
     "agent:start": "eve start",
     "start": "next start",
-    "test": "node --test scripts/roadshow.test.mjs",
+    "test": "node scripts/toolbox-index.mjs && node --test scripts/roadshow.test.mjs",
     "lint": "eslint"
   },
   "dependencies": {
     "@fontsource-variable/rethink-sans": "5.3.1",
     "@vercel/analytics": "^2.0.1",
+    "@vercel/blob": "2.9.0",
     "eve": "1.12.0",
     "gray-matter": "^4.0.3",
     "next": "16.3.3",

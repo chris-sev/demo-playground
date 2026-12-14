@@ -3,7 +3,7 @@ import { Client, type ClientSessionState } from "eve/client";
 import { z } from "zod";
 import { formats, guide } from "@/lib/advice";
 import { pages, reserveTurn, sameOrigin } from "@/lib/usage-store";
-import { validDate } from "@/lib/plan";
+import { extractDate, validDate } from "@/lib/plan";
 
 export const maxDuration = 60;
 const brief = z.object({
@@ -19,7 +19,12 @@ const requestData = z.object({
   session: z.string().max(2048).optional(),
 });
 const resultSchema = z.object({
-  answer: z.string().max(1500),
+  answer: z
+    .string()
+    .trim()
+    .min(1)
+    .max(1500)
+    .describe("Conversational reply. Resource titles only in prose, no paths or URLs. The UI inserts links."),
   brief: brief.describe(
     "All four strings. Preserve prior values. Use empty string for missing. Date YYYY-MM-DD. People as digits. Format is the playbook slug.",
   ),
@@ -46,7 +51,8 @@ export async function POST(req: Request) {
   const input = requestData.safeParse(await req.json().catch(() => null));
   if (!input.success || !validBrief(input.data.brief)) return new Response(null, { status: 400 });
   const { question, brief: current, today, session } = input.data;
-  const fallback = () => Response.json({ ...guide(question, current, today), mode: "Playbook" });
+  const fallback = (notice?: string) =>
+    Response.json({ ...guide(question, current, today), mode: "Playbook", notice, session });
   const secret = process.env.JESSICAI_SECRET;
   const baseUrl = process.env.JESSICAI_URL;
   if (!secret || secret.length < 32 || !baseUrl) return fallback();
@@ -59,20 +65,35 @@ export async function POST(req: Request) {
     if (sign("session:" + saved[0]) !== saved[1]) return new Response(null, { status: 400 });
     previous = JSON.parse(Buffer.from(saved[0], "base64url").toString());
   }
+  let stage = "quota";
   try {
-    if (!(await reserveTurn(req))) return fallback();
+    if (!(await reserveTurn(req)))
+      return fallback("Eve has reached its daily limit. Using the playbook guide.");
+    stage = "session";
     const owner = previous?.owner ?? randomUUID();
     const client = new Client({ baseUrl, auth: { bearer: owner + "." + sign(owner) } });
     const signal = AbortSignal.any([req.signal, AbortSignal.timeout(45000)]);
     const handle = previous
       ? client.sessions.attach(previous.state.sessionId, previous.state)
       : (await client.sessions.create({ signal })).session;
-    const message = JSON.stringify({ today, current, question, formats: formats().map((f) => f.slug) });
+    stage = "send";
+    const message = JSON.stringify({
+      today,
+      dateHint: extractDate(question, today),
+      current,
+      question,
+      formats: formats().map((f) => f.slug),
+    });
     const delivery = await handle.send<Output>(message, { outputSchema: resultSchema, signal });
+    stage = "response";
     const result = await delivery.result({ signal });
-    if (result.status !== "completed") return fallback();
+    if (result.status !== "completed") {
+      stage = result.status;
+      throw Error();
+    }
+    stage = "validation";
     const reply = resultSchema.parse(result.data);
-    if (!validBrief(reply.brief)) return fallback();
+    if (!validBrief(reply.brief)) throw Error();
     const encoded = Buffer.from(JSON.stringify({ owner, state: handle.state })).toString("base64url");
     return Response.json({
       ...reply,
@@ -80,8 +101,8 @@ export async function POST(req: Request) {
       mode: "Eve",
       session: encoded + "." + sign("session:" + encoded),
     });
-  } catch {
-    console.warn("JessicAI turn unavailable. Serving playbook guidance.");
-    return fallback();
+  } catch (error) {
+    console.warn("JessicAI unavailable", stage, error instanceof Error ? error.name : "unknown");
+    return fallback("Eve is temporarily unavailable. Using the playbook guide.");
   }
 }

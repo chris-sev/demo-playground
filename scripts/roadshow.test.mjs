@@ -2,7 +2,48 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import matter from "gray-matter";
+import { programs } from "../lib/formats.ts";
 import { extractDate, namedCity, validDate, shift, schedule, timeline } from "../lib/plan.ts";
+
+test("Eve can read every published resource and agenda without private links", () => {
+  const catalog = JSON.parse(readFileSync("agent/lib/catalog.json", "utf8"));
+  const index = new Map(catalog.map((entry) => [entry.path, entry]));
+  assert.equal(index.size, catalog.length);
+  for (const kind of ["skills", "demos", "playbooks", "presentations"]) {
+    const dir = "content/" + kind;
+    const files = readdirSync(dir)
+      .filter((name) => name.endsWith(".md"))
+      .map((name) => ({ slug: name.slice(0, -3), ...matter.read(dir + "/" + name) }));
+    const hasLive = files.some(({ data }) => !data.sample && !data.draft);
+    for (const { slug, data, content } of files) {
+      const entry = index.get("/" + kind + "/" + slug);
+      if (data.draft || (hasLive && data.sample)) {
+        assert.equal(entry, undefined);
+        continue;
+      }
+      assert.equal(entry.content, content);
+      assert.equal(entry.sample, data.sample);
+      if (kind === "skills") assert.deepEqual(entry.install, data.install);
+      if (kind === "playbooks") {
+        const options = index.get("/formats/" + slug);
+        assert.deepEqual(
+          options.agendas.map((a) => a.agenda),
+          (programs[slug] ?? []).map((a) => a[2]),
+        );
+        assert.ok(options.demos.every((path) => index.has(path)));
+      }
+    }
+  }
+  const cities = JSON.parse(readFileSync("content/people/cities.json", "utf8"));
+  for (const city of cities) {
+    const guide = index.get("/people/" + city.slug);
+    if (city.sample && cities.some((c) => !c.sample)) assert.equal(guide, undefined);
+    else assert.equal(guide.partner, city.partner);
+  }
+  for (const entry of catalog) {
+    for (const field of ["slidesUrl", "directoryUrl", "partnersUrl"]) assert.ok(!(field in entry));
+  }
+});
 
 test("short prompts recognize complete city names, including multi-word names", () => {
   const cities = ["Denver", "London", "York", "New York"];

@@ -1,5 +1,6 @@
 import { appendFile, readFile, mkdir } from "node:fs/promises";
 import { join } from "node:path";
+import { BlobPreconditionFailedError, get, put } from "@vercel/blob";
 import { entries, events } from "./roadshow";
 import { actions, type Action, type Counts, type Report } from "./usage";
 
@@ -112,13 +113,43 @@ export async function report(isLocal: boolean, days: number): Promise<Report> {
   };
 }
 
+// One private counter per UTC day. Conditional writes prevent concurrent turns
+// from claiming the same slot. Fail closed if contention persists.
+async function reserveBlobTurn(path: string, limit: number) {
+  const abortSignal = AbortSignal.timeout(5000);
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const current = await get(path, { access: "private", useCache: false, abortSignal });
+    if (current && current.statusCode !== 200) return false;
+    const count = current ? Number(await new Response(current.stream).text()) : 0;
+    if (!Number.isSafeInteger(count) || count < 0 || count >= limit) return false;
+    try {
+      await put(path, String(count + 1), {
+        access: "private",
+        addRandomSuffix: false,
+        allowOverwrite: !!current,
+        ifMatch: current?.blob.etag,
+        abortSignal,
+      });
+      return true;
+    } catch (error) {
+      // A competing first write creates the object before us.
+      if (current && !(error instanceof BlobPreconditionFailedError)) throw error;
+    }
+  }
+  return false;
+}
+
 // Bound model spend across serverless instances, without identifying visitors.
 export async function reserveTurn(request: Request) {
   if (local(request)) return true;
+  const limit = Number(process.env.JESSICAI_DAILY_TURNS || 200);
+  if (!Number.isSafeInteger(limit) || limit <= 0) return false;
+  if (!endpoint && !key && process.env.BLOB_READ_WRITE_TOKEN)
+    return reserveBlobTurn(`turns/${process.env.VERCEL_ENV || "local"}/${day()}.txt`, limit);
   const bucket = redisKey(day()) + ":turns";
   const [count] = await pipeline([
     ["INCR", bucket],
     ["EXPIRE", bucket, 172800],
   ]);
-  return Number(count) <= Number(process.env.JESSICAI_DAILY_TURNS || 200);
+  return Number(count) <= limit;
 }

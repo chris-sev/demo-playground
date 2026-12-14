@@ -4,10 +4,16 @@ import catalog from "../lib/catalog.json";
 
 export default defineTool({
   description:
-    "List the complete public Toolbox with paths and topics (empty paths), or read up to three selected resources including their full instructions. Use /playbooks/dev-night for meetup advice.",
+    "Pass [] to discover all published Toolbox resources. Pass up to three paths for full content. /formats/ has agendas and demo options, /playbooks/ has logistics and funding, /demos/ has setup and talk tracks, /skills/ has installation, /presentations/ has talk outlines, /people/ has city role guides.",
   inputSchema: z.object({ paths: z.array(z.string()).max(3) }),
   execute: ({ paths }) =>
     paths.length
       ? catalog.filter((r) => paths.includes(r.path))
-      : catalog.map(({ path, title, oneLiner, sample }) => ({ path, title, oneLiner, sample })),
+      : catalog.map(({ path, title, oneLiner, topics, sample }) => ({
+          path,
+          title,
+          oneLiner,
+          topics,
+          sample,
+        })),
 });

@@ -7,6 +7,7 @@ export type Turn = {
   answer: string;
   paths: string[];
   mode: "Eve" | "Playbook";
+  notice?: string;
   planning?: boolean;
 };
 

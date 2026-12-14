@@ -8,7 +8,11 @@ import { formatInfo } from "@/lib/formats";
 export const metadata = { title: "JessicAI · Event planner" };
 export default function Page() {
   const options = formats();
-  const links: Resources = {};
+  const links: Resources = {
+    "/saved": { title: "Saved", model: "playbooks" },
+    "/submit": { title: "Submit a resource", model: "playbooks" },
+    "/learn": { title: "Learn DevRel", model: "learn" },
+  };
   for (const model of ["presentations", "people", "demos", "skills", "playbooks", "resources"]) {
     links["/" + model] = {
       title: model === "people" ? "People & partners" : model[0].toUpperCase() + model.slice(1),

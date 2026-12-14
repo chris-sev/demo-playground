@@ -83,10 +83,10 @@ export function Planner({
       });
       if (!res.ok) throw Error();
       const response: Turn & { brief: Brief; extra: Task[]; session?: string } = await res.json();
-      const { answer, mode, paths, planning } = response;
+      const { answer, mode, paths, planning, notice } = response;
       const changed = previous.brief.format !== response.brief.format;
       update({
-        turns: [...previous.turns, { question, answer, mode, paths, planning }],
+        turns: [...previous.turns, { question, answer, mode, paths, planning, notice }],
         brief: response.brief,
         session: response.session,
         extra:
@@ -201,7 +201,7 @@ export function Planner({
   const city = brief.city ? " in " + brief.city : "";
   let heading = latest ? "" : "What are you planning?";
   if (planning) heading = ready ? format.title + city : (meetup ? "Your meetup" : format.title) + city;
-  if (pending) heading = "Checking the playbooks…";
+  if (pending) heading = "Checking the Toolbox…";
   const summary = eventSummary(brief);
   const playbook = "/playbooks/" + brief.format;
   const paths = planning
@@ -236,6 +236,7 @@ export function Planner({
         <span>{pending || !latest ? "Event planner" : latest.mode === "Eve" ? "Eve" : "Playbook mode"}</span>
       </div>
       <section className="reply" aria-label="Latest reply" aria-live="polite">
+        {!pending && latest?.notice && <small>{latest.notice}</small>}
         {heading && <h2>{heading}</h2>}
         {!pending && <Reply answer={answer} paths={paths} links={links} />}
       </section>
