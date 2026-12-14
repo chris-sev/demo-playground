@@ -160,4 +160,20 @@ if os.getenv('LIFT'):
     obj.rotation_euler.z+=.15
     obj.keyframe_insert('location',frame=56)
     obj.keyframe_insert('rotation_euler',frame=56)
+# Render each insert independently. The front of the case still masks the bottom
+# of each object, and the other inserts still contribute light and reflections.
+if os.getenv('LAYER'):
+    layer = os.environ['LAYER']
+    inserts = {guide: 'playbooks', deck: 'demos', badge: 'people'}
+    for part in sc.objects:
+        if part.type not in {'MESH', 'CURVE', 'FONT'}:
+            continue
+        root = part
+        while root.parent:
+            root = root.parent
+        if root in inserts:
+            part.visible_camera = inserts[root] == layer
+        elif layer != 'case':
+            part.is_holdout = True
+
 render()

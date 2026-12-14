@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Pack the original 1200x920 Roadshow renders for reversible playback.
-# Pass the opening frame directory, then the parent of the three lift-* directories.
+# Pass the opening frame directory and the directory containing the four isolated layers.
 set -euo pipefail
 out="$(dirname "$0")/../public/roadshow"
 pack() {
@@ -17,8 +17,19 @@ pack() {
 frames=("$1"/{12,15,17,19,21,22,23,24,25,26,27,28,29,30,32,35}.png)
 pack case-motion 4 704x672 "${frames[@]}"
 pack case-motion-small 4 440x420 "${frames[@]}"
-lifts=()
-for item in playbooks demos people; do
-  lifts+=("$2/lift-$item"/{48,49,50,51,52,54}.png)
+# One empty case above three 12-frame inserts. Match the order and crop origins in motion.tsx.
+rows=()
+for item in demos playbooks people; do
+  case "$item" in
+    demos)     origin=+460+60 ;;
+    playbooks) origin=+156+32 ;;
+    people)    origin=+660+100 ;;
+  esac
+  for first in 45 51; do
+    frames=()
+    for ((n=first; n<first+6; n++)); do frames+=("$2/$item/$n.png"); done
+    rows+=('(' "${frames[@]}" -crop "400x450$origin" +repage +append ')')
+  done
 done
-pack case-lifts 3 704x672 "${lifts[@]}"
+magick "$2/case/45.png" "${rows[@]}" -background none -gravity west -append \
+  -quality 87 "$out/case-inserts.webp"

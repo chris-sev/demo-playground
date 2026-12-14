@@ -91,15 +91,16 @@ Check `/resources`, `/presentations` and `/people` for the correct entries. Open
 
 ## Rebuild the suitcase
 
-The hero uses two reversible WebP frame sheets for the lid and one for the hover lifts. Desktop and mobile load different lid resolutions. With reduced motion enabled the static open and closed posters remain interactive.
+The hero uses two reversible WebP frame sheets for the lid and a third with separate layers for the playbook, demo deck and speaker badge. The layers can move at the same time. Desktop and mobile load different lid resolutions. With reduced motion enabled the static open and closed posters remain interactive.
 
 From the repository root, use Blender's bpy 4.5 Python environment and ImageMagick 7. These commands regenerate the sheets from the original 1200 × 920 renders.
 
 ```sh
 frames=$(mktemp -d)
 FIRST=1 LAST=45 WIDTH=1200 SAMPLES=18 OUT="$frames/tour" python design-lab/roadshow.py
+LAYER=case FIRST=45 LAST=45 WIDTH=1200 SAMPLES=18 OUT="$frames/case" python design-lab/roadshow.py
 for item in playbooks demos people; do
-  LIFT="$item" FIRST=46 LAST=56 WIDTH=1200 SAMPLES=18 OUT="$frames/lift-$item" python design-lab/roadshow.py
+  LAYER="$item" LIFT="$item" FIRST=45 LAST=56 WIDTH=1200 SAMPLES=18 OUT="$frames/$item" python design-lab/roadshow.py
 done
 bash design-lab/pack-case.sh "$frames/tour" "$frames"
 ```

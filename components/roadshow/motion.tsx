@@ -11,10 +11,33 @@ function still() {
 }
 
 let visited = false;
+// Coordinates share the 1200 × 920 camera frame. The second shape keeps a
+// pointer on the same link as it follows the insert out of the case.
 const caseItems = [
-  ["playbooks", "Browse event formats"],
-  ["demos", "Browse demos"],
-  ["people", "Find speakers and partners"],
+  {
+    key: "playbooks",
+    title: "Browse event formats",
+    rest: "M181 173 L474 141 L558 458 L266 427 Z",
+    reach: "M137 98 L437 32 L537 358 L255 430 Z",
+  },
+  {
+    key: "demos",
+    title: "Browse demos",
+    rest: "M475 123 L805 199 L790 477 L551 460 L500 292 L475 185 Z",
+    reach: "M461 58 L805 94 L805 219 L495 307 Z",
+  },
+  {
+    key: "people",
+    title: "Find speakers and partners",
+    rest: "M757 226 L812 242 L825 166 L898 166 L896 264 L970 288 L923 549 L716 465 L724 420 L743 310 L742 310 L749 260 L752 258 Z",
+    reach: "M792 130 L854 151 L878 82 L965 107 L939 193 L1017 222 L922 489 L713 397 Z",
+  },
+];
+// Back to front, with the crop origins used by design-lab/pack-case.sh.
+const inserts = [
+  { index: 1, x: 460, y: 60 },
+  { index: 0, x: 156, y: 32 },
+  { index: 2, x: 660, y: 100 },
 ];
 
 // Draw only while moving. One strip plays in either direction, including mid-toggle.
@@ -22,8 +45,7 @@ function bindCase(canvas: HTMLCanvasElement, setOpen: (open: boolean) => void) {
   const ctx = canvas.getContext("2d");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let position = 0,
-    lift = 0,
-    active = -1,
+    lifts = caseItems.map(() => 0),
     target = -1;
   let open = false,
     disposed = false,
@@ -40,6 +62,15 @@ function bindCase(canvas: HTMLCanvasElement, setOpen: (open: boolean) => void) {
     ctx!.drawImage(strip, (index % columns) * w, Math.floor(index / columns) * h, w, h, 150, 40, 880, 840);
     canvas.hidden = false;
   }
+  function paintInserts(strip: HTMLImageElement) {
+    ctx!.clearRect(0, 0, 1200, 920);
+    ctx!.drawImage(strip, 0, 0, 1200, 920, 0, 0, 1200, 920);
+    inserts.forEach(({ index, x, y }, layer) => {
+      const cell = layer * 12 + Math.round(lifts[index] * 11);
+      ctx!.drawImage(strip, (cell % 6) * 400, 920 + Math.floor(cell / 6) * 450, 400, 450, x, y, 400, 450);
+    });
+    canvas.hidden = false;
+  }
   function tick(now: number) {
     frame = 0;
     const dt = previous ? now - previous : 16;
@@ -52,15 +83,15 @@ function bindCase(canvas: HTMLCanvasElement, setOpen: (open: boolean) => void) {
       else canvas.hidden = true;
     }
     if (position === 1 && items) {
-      if (target !== -1 && active !== target) {
-        active = target;
-        lift = 0;
-      }
-      lift = target === -1 ? Math.max(0, lift - dt / 95) : Math.min(1, lift + dt / 115);
-      if (lift) paint(items, active * 6 + Math.ceil(lift * 6) - 1, 3);
+      // A previous item can settle while its neighbor is already rising.
+      lifts = lifts.map((amount, i) =>
+        i === target ? Math.min(1, amount + dt / 160) : Math.max(0, amount - dt / 170),
+      );
+      if (lifts.some((amount) => amount > 0)) paintInserts(items);
       else canvas.hidden = true;
     }
-    if (position !== end || (lift > 0 && lift < 1)) frame = requestAnimationFrame(tick);
+    if (position !== end || lifts.some((amount) => amount > 0 && amount < 1))
+      frame = requestAnimationFrame(tick);
     else previous = 0;
   }
   function wake() {
@@ -72,8 +103,8 @@ function bindCase(canvas: HTMLCanvasElement, setOpen: (open: boolean) => void) {
     clearTimeout(deadline);
     open = next;
     setOpen(next);
-    target = active = -1;
-    lift = 0;
+    target = -1;
+    lifts.fill(0);
     if (animate && lid && !still()) wake();
     else {
       position = next ? 1 : 0;
@@ -102,19 +133,16 @@ function bindCase(canvas: HTMLCanvasElement, setOpen: (open: boolean) => void) {
       .catch(() => {
         if (!disposed && intro) showOpen();
       });
-    if (matchMedia("(any-hover:hover)").matches) {
-      const lifts = new window.Image();
-      lifts.fetchPriority = "low";
-      lifts.src = "/roadshow/case-lifts.webp";
-      lifts
-        .decode()
-        .then(() => {
-          if (disposed) return;
-          items = lifts;
-          if (target !== -1) wake();
-        })
-        .catch(() => {}); // The static image and all three links still work.
-    }
+    const sprites = new window.Image();
+    sprites.src = "/roadshow/case-inserts.webp";
+    sprites
+      .decode()
+      .then(() => {
+        if (disposed) return;
+        items = sprites;
+        if (target !== -1) wake();
+      })
+      .catch(() => {}); // The static image and all three links still work.
   }
   return {
     toggle() {
@@ -163,8 +191,8 @@ export function Case() {
         />
       </button>
       {open && (
-        <div className="kit-links">
-          {caseItems.map(([key, title], index) => (
+        <svg className="kit-links" viewBox="0 0 1200 920" aria-label="Inside the toolbox">
+          {caseItems.map(({ key, title, rest, reach }, index) => (
             <Link
               key={key}
               href={"/" + key}
@@ -173,14 +201,21 @@ export function Case() {
               onPointerEnter={(e) => {
                 if (e.pointerType !== "touch") animation.current?.highlight(index);
               }}
+              onPointerDown={(e) => {
+                if (e.pointerType === "touch") animation.current?.highlight(index);
+              }}
               onPointerLeave={() => animation.current?.highlight(-1)}
+              onPointerCancel={() => animation.current?.highlight(-1)}
               onFocus={(e) => {
                 if (e.target.matches(":focus-visible")) animation.current?.highlight(index);
               }}
               onBlur={() => animation.current?.highlight(-1)}
-            />
+            >
+              <path d={rest} />
+              <path className="reach" d={reach} />
+            </Link>
           ))}
-        </div>
+        </svg>
       )}
     </div>
   );
