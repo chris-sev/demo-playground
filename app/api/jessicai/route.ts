@@ -3,7 +3,11 @@ import { Client, type ClientSessionState } from "eve/client";
 import { z } from "zod";
 import { formats, guide } from "@/lib/advice";
 import { pages, reserveTurn, sameOrigin } from "@/lib/usage-store";
-import { extractDate, validDate } from "@/lib/plan";
+import { approvedCommand, extractDate, sourcePaths, validDate } from "@/lib/plan";
+import catalog from "@/agent/lib/catalog.json";
+
+const sources = new Map(catalog.map((entry) => [entry.path, entry]));
+const paths = Array.from(sources.keys());
 
 export const maxDuration = 60;
 const brief = z.object({
@@ -24,7 +28,25 @@ const resultSchema = z.object({
     .trim()
     .min(1)
     .max(1500)
-    .describe("Conversational reply. Resource titles only in prose, no paths or URLs. The UI inserts links."),
+    .describe("One or two short sentences. Do not repeat block items. Plain text only."),
+  block: z
+    .object({
+      kind: z.enum(["agenda", "steps", "budget", "draft", "command"]),
+      title: z.string().trim().min(1).max(80),
+      items: z
+        .array(
+          z.object({
+            label: z.string().max(70),
+            detail: z.string().trim().min(1).max(1200),
+          }),
+        )
+        .min(1)
+        .max(10),
+    })
+    .nullable()
+    .describe(
+      "Null for a simple answer. Otherwise display a schedule, action list, cost breakdown, message or install command.",
+    ),
   brief: brief.describe(
     "All four strings. Preserve prior values. Use empty string for missing. Date YYYY-MM-DD. People as digits. Format is the playbook slug.",
   ),
@@ -61,7 +83,7 @@ export async function POST(req: Request) {
     return fallback();
   const sign = (value: string) => createHmac("sha256", secret).update(value).digest("hex");
   const saved = session?.split(".");
-  let previous: { owner: string; state: ClientSessionState } | undefined;
+  let previous: { owner: string; state: ClientSessionState; loaded?: string[] } | undefined;
   if (saved) {
     if (sign("session:" + saved[0]) !== saved[1]) return new Response(null, { status: 400 });
     previous = JSON.parse(Buffer.from(saved[0], "base64url").toString());
@@ -74,18 +96,22 @@ export async function POST(req: Request) {
     const owner = previous?.owner ?? randomUUID();
     const client = new Client({ baseUrl, auth: { bearer: owner + "." + sign(owner) } });
     const signal = AbortSignal.any([req.signal, AbortSignal.timeout(45000)]);
-    const handle = previous
-      ? client.sessions.attach(previous.state.sessionId, previous.state)
-      : (await client.sessions.create({ signal })).session;
-    stage = "send";
+    // Already supplied pages stay in Eve's session. Don't pay to submit the same
+    // playbook on every follow-up. The tool can always read any page again.
+    const loaded = sourcePaths(question, current, paths);
     const message = JSON.stringify({
       today,
       dateHint: extractDate(question, today),
       current,
-      question,
+      sources: loaded.filter((path) => !previous?.loaded?.includes(path)).map((path) => sources.get(path)),
       formats: formats().map((f) => f.slug),
+      question,
     });
-    const delivery = await handle.send<Output>(message, { outputSchema: resultSchema, signal });
+    const options = { outputSchema: resultSchema, signal };
+    const resumed = previous && client.sessions.attach(previous.state.sessionId, previous.state);
+    const { session: handle, delivery } = resumed
+      ? { session: resumed, delivery: await resumed.send<Output>(message, options) }
+      : await client.sessions.create<Output>({ message, ...options });
     stage = "response";
     const result = await delivery.result({ signal });
     if (result.status !== "completed") {
@@ -95,10 +121,25 @@ export async function POST(req: Request) {
     stage = "validation";
     const reply = resultSchema.parse(result.data);
     if (!validBrief(reply.brief)) throw Error();
-    const encoded = Buffer.from(JSON.stringify({ owner, state: handle.state })).toString("base64url");
+    const cited = [...new Set(reply.paths)].filter((path) => pages.has(path) && sources.has(path));
+    if (reply.block?.kind === "command") {
+      const installs = cited.flatMap((path) => {
+        const entry = sources.get(path);
+        if (!path.startsWith("/skills/") || !entry || !("install" in entry) || !entry.install) return [];
+        return Object.values(entry.install);
+      });
+      if (!approvedCommand(reply.block, installs)) {
+        reply.block = null;
+        reply.answer = "Open the skill’s installation instructions to confirm the command for your editor.";
+        if (!installs.length) cited.push("/skills");
+      } else if (reply.answer.includes(reply.block.items[0].detail)) {
+        reply.answer = "Run this command in your terminal.";
+      }
+    }
+    const encoded = Buffer.from(JSON.stringify({ owner, state: handle.state, loaded })).toString("base64url");
     return Response.json({
       ...reply,
-      paths: reply.paths.filter((path) => pages.has(path)),
+      paths: cited,
       mode: "Eve",
       session: encoded + "." + sign("session:" + encoded),
     });

@@ -3,7 +3,54 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import matter from "gray-matter";
 import { programs } from "../lib/formats.ts";
-import { extractDate, namedCity, validDate, shift, schedule, timeline, updateExtras } from "../lib/plan.ts";
+import {
+  approvedCommand,
+  blank,
+  blockText,
+  extractDate,
+  namedCity,
+  sourcePaths,
+  validDate,
+  shift,
+  schedule,
+  timeline,
+  updateExtras,
+} from "../lib/plan.ts";
+
+test("the planner preloads matching pages and keeps unrelated city samples out of agendas", () => {
+  const paths = [
+    "/playbooks/dev-night",
+    "/formats/dev-night",
+    "/people/denver",
+    "/skills/auth0-agent-skills",
+    "/skills/jwt-skills",
+  ];
+  assert.deepEqual(sourcePaths("meetup denver 50 people in six weeks", blank, paths), paths.slice(0, 2));
+  assert.deepEqual(sourcePaths("How do I install Auth0 Agent Skills in Cursor?", blank, paths), [paths[3]]);
+  const event = { ...blank, format: "dev-night", city: "Denver" };
+  assert.equal(sourcePaths("Which venue partners could help?", event, paths)[0], "/people/denver");
+  assert.deepEqual(sourcePaths("Food budget?", event, paths), paths.slice(0, 2));
+  assert.deepEqual(sourcePaths("hackathon", blank, paths), []);
+});
+
+test("copying uses readable time labels, numbered steps and clean drafts", () => {
+  const card = { kind: "agenda", title: "Agenda", items: [{ label: "6 pm", detail: "Doors open" }] };
+  assert.equal(blockText(card), "Agenda\n6 pm — Doors open");
+  assert.equal(blockText({ ...card, kind: "steps" }), "Agenda\n1. 6 pm — Doors open");
+  assert.equal(blockText({ ...card, kind: "budget" }), "Agenda\n6 pm — Doors open");
+  assert.equal(blockText({ ...card, kind: "draft" }), "Doors open");
+});
+
+test("a command must be an exact line in published installation instructions", () => {
+  const detail = "npx skills add auth0/agent-skills --agent cursor";
+  const installs = ["Instructions\n" + detail + "\n"];
+  const card = { kind: "command", title: "Install", items: [{ label: "", detail }] };
+  assert.equal(blockText(card), detail);
+  assert.ok(approvedCommand(card, installs));
+  assert.ok(!approvedCommand(card, []));
+  assert.ok(!approvedCommand({ ...card, items: [{ detail: detail + " --extra" }] }, installs));
+  assert.ok(!approvedCommand({ ...card, items: [...card.items, ...card.items] }, installs));
+});
 
 test("follow-up advice keeps existing tasks and changing formats resets them", () => {
   const task = { task: "Book an interpreter", owner: "Host", offset: -21 };

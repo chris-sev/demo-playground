@@ -1,7 +1,15 @@
 import { getPlaybooks } from "./content";
 import { entries } from "./roadshow";
 import { searchEntries } from "./search";
-import { planningAnswer, namedCity, extractDate, timeline, type Brief, type PlanFormat } from "./plan";
+import {
+  planningAnswer,
+  formatHint,
+  namedCity,
+  extractDate,
+  timeline,
+  type Brief,
+  type PlanFormat,
+} from "./plan";
 
 export function formats(): PlanFormat[] {
   return getPlaybooks()
@@ -14,17 +22,8 @@ export function formats(): PlanFormat[] {
       related: p.seeAlso,
     }));
 }
-const intent: [RegExp, string][] = [
-  [/hackathon|build day/i, "hackathon"],
-  [/camp ai/i, "camp-ai"],
-  [/dinner/i, "startup-dinner"],
-  [/conference|booth/i, "third-party-conference"],
-  [/webinar|livestream/i, "webinar"],
-  [/workshop|hands.on lab/i, "workshop"],
-  [/meet[ -]?up|dev night|demo night/i, "dev-night"],
-];
 export function guide(question: string, current: Brief, today: string) {
-  const format = intent.find(([pattern]) => pattern.test(question))?.[1] || current.format;
+  const format = formatHint(question, current);
   const all = entries();
   const city =
     namedCity(

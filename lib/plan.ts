@@ -9,7 +9,77 @@ export type Turn = {
   mode: "Eve" | "Playbook";
   notice?: string;
   planning?: boolean;
+  block?: ReplyBlock | null;
 };
+
+export type ReplyBlock = {
+  kind: "agenda" | "steps" | "budget" | "draft" | "command";
+  title: string;
+  items: { label: string; detail: string }[];
+};
+
+export function blockText(block: ReplyBlock) {
+  const { kind, title, items } = block;
+  if (kind === "draft" || kind === "command")
+    return items.map((item) => item.detail).join(kind === "draft" ? "\n\n" : "\n");
+  return [
+    title,
+    ...items.map(
+      ({ label, detail }, i) =>
+        (kind === "steps" ? i + 1 + ". " : "") + (label ? label + " — " : "") + detail,
+    ),
+  ].join("\n");
+}
+
+// These are lookup hints only. Asking about another format needn't change the event.
+const intent: [RegExp, string][] = [
+  [/hackathon|build day/i, "hackathon"],
+  [/camp ai/i, "camp-ai"],
+  [/dinner/i, "startup-dinner"],
+  [/conference|booth/i, "third-party-conference"],
+  [/webinar|livestream/i, "webinar"],
+  [/workshop|hands.on lab/i, "workshop"],
+  [/meet[ -]?up|dev night|demo night/i, "dev-night"],
+];
+export function formatHint(question: string, current: Brief) {
+  return intent.find(([pattern]) => pattern.test(question))?.[1] || current.format;
+}
+
+// Use the same public paths in the pending UI and the agent's first model call.
+export function sourcePaths(question: string, current: Brief, paths: string[]) {
+  const format = formatHint(question, current);
+  const words = (text: string) =>
+    " " +
+    text
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, " ")
+      .trim() +
+    " ";
+  const query = words(question);
+  const people = /\b(contacts?|directory|partners?|hosts?|speakers?|who|staff|venue)\b/i.test(question);
+  const matches = paths.filter((path) => {
+    const [, kind, slug] = path.split("/");
+    if (!slug) return false;
+    if (kind === "people")
+      return people && (query.includes(words(slug)) || words(current.city) === words(slug));
+    return ["skills", "demos", "presentations"].includes(kind) && query.includes(words(slug));
+  });
+  if (!matches.some((path) => path.startsWith("/skills/")) && /\b(skills?|install|cursor)\b/i.test(question))
+    matches.push(...paths.filter((path) => path.startsWith("/skills/")));
+  if (/\b(decks?|slides?|presentations?)\b/i.test(question))
+    matches.push(...paths.filter((path) => path.startsWith("/presentations/")));
+  if (format) {
+    matches.push("/playbooks/" + format, "/formats/" + format);
+  }
+  return [...new Set(matches)].filter((path) => paths.includes(path)).slice(0, 4);
+}
+
+// Only offer one-click copying for an exact installation line in a cited skill.
+export function approvedCommand(block: ReplyBlock, installs: string[]) {
+  if (block.kind !== "command" || block.items.length !== 1) return false;
+  const command = block.items[0].detail;
+  return !!command && installs.some((value) => value.split("\n").some((line) => line.trim() === command));
+}
 
 export function human(date: string) {
   return new Date(date + "T12:00:00").toLocaleDateString("en-US", {

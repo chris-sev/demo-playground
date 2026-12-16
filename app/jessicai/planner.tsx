@@ -1,5 +1,5 @@
 "use client";
-import { Reply, type Resources } from "./resources";
+import { PendingReply, Reply, type Resources } from "./resources";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/roadshow/icon";
 import { Prop } from "@/components/roadshow/motion";
@@ -84,10 +84,10 @@ export function Planner({
       });
       if (!res.ok) throw Error();
       const response: Turn & { brief: Brief; extra: Task[]; session?: string } = await res.json();
-      const { answer, mode, paths, planning, notice } = response;
+      const { answer, mode, paths, planning, notice, block } = response;
       const changed = previous.brief.format !== response.brief.format;
       update({
-        turns: [...previous.turns, { question, answer, mode, paths, planning, notice }],
+        turns: [...previous.turns, { question, answer, mode, paths, planning, notice, block }],
         brief: response.brief,
         session: response.session,
         extra: updateExtras(previous.extra, response.extra, changed),
@@ -199,7 +199,6 @@ export function Planner({
   const city = brief.city ? " in " + brief.city : "";
   let heading = latest ? "" : "What are you planning?";
   if (planning) heading = ready ? format.title + city : (meetup ? "Your meetup" : format.title) + city;
-  if (pending) heading = "Checking the Toolbox…";
   const summary = eventSummary(brief);
   const playbook = "/playbooks/" + brief.format;
   const paths = planning
@@ -220,7 +219,7 @@ export function Planner({
         <div key={index} className="turn">
           <p className="question">{turn.question}</p>
           <small>JessicAI · {turn.mode === "Eve" ? "Eve" : "Playbook mode"}</small>
-          <Reply answer={turn.answer} paths={turn.paths} links={links} />
+          <Reply answer={turn.answer} paths={turn.paths} links={links} block={turn.block} />
         </div>
       ))}
       {(pending || latest) && (
@@ -235,8 +234,12 @@ export function Planner({
       </div>
       <section className="reply" aria-label="Latest reply" aria-live="polite">
         {!pending && latest?.notice && <small>{latest.notice}</small>}
-        {heading && <h2>{heading}</h2>}
-        {!pending && <Reply answer={answer} paths={paths} links={links} />}
+        {!pending && heading && <h2>{heading}</h2>}
+        {pending ? (
+          <PendingReply question={pending} brief={brief} links={links} />
+        ) : (
+          <Reply answer={answer} paths={paths} links={links} block={latest?.block} />
+        )}
       </section>
       <form
         className="composer"
